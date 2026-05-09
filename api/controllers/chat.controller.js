@@ -12,23 +12,29 @@ export const getChats = async (req, res) => {
       },
     });
 
-    for (const chat of chats) {
-      const receiverId = chat.userIDs.find((id) => id !== tokenUserId);
+    const chatWithReceivers = await Promise.all(
+      chats.map(async (chat) => {
+        const receiverId = chat.userIDs.find((id) => id !== tokenUserId);
 
-      const receiver = await prisma.user.findUnique({
-        where: {
-          id: receiverId,
-        },
-        select: {
-          id: true,
-          username: true,
-          avatar: true,
-        },
-      });
-      chat.receiver = receiver;
-    }
+        // Guard: if receiverId is undefined, skip lookup
+        if (!receiverId) {
+          return { ...chat, receiver: null };
+        }
 
-    res.status(200).json(chats);
+        const receiver = await prisma.user.findUnique({
+          where: { id: receiverId },
+          select: {
+            id: true,
+            username: true,
+            avatar: true,
+          },
+        });
+
+        return { ...chat, receiver }; // spread into new object instead of mutating
+      })
+    );
+
+    res.status(200).json(chatWithReceivers);
   } catch (err) {
     console.log(err);
     res.status(500).json({ message: "Failed to get chats!" });

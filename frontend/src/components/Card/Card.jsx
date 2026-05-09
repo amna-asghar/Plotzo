@@ -38,7 +38,7 @@ function Card({ item }) {
           <img src="/pin.png" alt="" />
           <span>{item.address}</span>
         </p>
-        <p className="price">$ {item.price}</p>
+        <p className="price">PKR {Number(item.price || 0).toLocaleString()}</p>
         <div className="bottom">
           <div className="features">
             <div className="feature">
